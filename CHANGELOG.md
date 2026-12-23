@@ -7,6 +7,14 @@ may break the API.
 
 ## [Unreleased]
 
+### Added
+
+- `FotoWareClient.get_preview(preview_href, destination)`: write one of an
+  asset's `previews` in a single request. Previews are ready-made JPEGs in a
+  few sizes (100 to 2400 px on a typical installation), much smaller than a
+  rendition and without its background task. Their hrefs are signed and
+  expire; a stale one raises `NotFoundError`.
+
 ## [0.3.2] - 2026-10-25
 
 ### Changed
