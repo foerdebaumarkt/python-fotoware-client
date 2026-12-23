@@ -33,6 +33,7 @@ get_page
 get_asset
 request_rendition
 get_rendition_task
+get_preview
 # The extensions (fotoware_client.extensions).
 list_archives
 field_labels

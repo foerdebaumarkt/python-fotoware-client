@@ -393,11 +393,32 @@ class FotoWareClient:
             if response.status_code == 202:
                 return False
             if destination is not None:
-                for chunk in response.iter_content(chunk_size=chunk_size):
-                    if chunk:
-                        destination.write(chunk)
-                destination.flush()
+                _write_body(response, destination, chunk_size)
             return True
+        finally:
+            response.close()
+
+    def get_preview(
+        self, preview_href: str, destination: BinaryIO, *, chunk_size: int = 1024 * 1024
+    ) -> None:
+        """Write one of an asset's ``previews`` into *destination*.
+
+        A preview is a JPEG FotoWare keeps ready in a few sizes, so it is one
+        request, without the task a rendition takes. Its href is signed and
+        stops working after a while: take it from a fresh ``get_asset`` and
+        fetch it at once.
+
+        Raises:
+            NotFoundError: When the href no longer works
+            The errors of _request
+        """
+        if chunk_size <= 0:
+            raise ValueError("chunk_size must be positive")
+        response = self._request(
+            "GET", self.resolve(preview_href), timeout=self.settings.download_timeout, stream=True
+        )
+        try:
+            _write_body(response, destination, chunk_size)
         finally:
             response.close()
 
@@ -407,3 +428,11 @@ class FotoWareClient:
         )
         self._counters.count_search_page(empty=not result.assets)
         return result
+
+
+def _write_body(response: requests.Response, destination: BinaryIO, chunk_size: int) -> None:
+    """Stream a response's body into *destination*."""
+    for chunk in response.iter_content(chunk_size=chunk_size):
+        if chunk:
+            destination.write(chunk)
+    destination.flush()

@@ -15,7 +15,7 @@ their trademarks.
 - **One method per API call, one request each.** `FotoWareClient` mirrors
   FotoWare's REST API: `get_api_descriptor`, `get_archives`, `get_archive`,
   `get_metadata_editor`, `search` (one page), `get_page`, `get_asset`,
-  `request_rendition`, `get_rendition_task`. Nothing is batched or asked again
+  `request_rendition`, `get_rendition_task`, `get_preview`. Nothing is batched or asked again
   behind the caller's back.
 - **Extensions for what takes several calls.** `fotoware_client.extensions`
   builds on those methods alone: `list_archives`, `field_labels`, `iter_search`

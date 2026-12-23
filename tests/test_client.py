@@ -7,7 +7,7 @@ import pytest
 import requests
 
 from fotoware_client.client import FotoWareClient
-from fotoware_client.exceptions import ConfigurationError
+from fotoware_client.exceptions import ConfigurationError, NotFoundError
 from fotoware_client.limits import QueryTooLargeError
 
 
@@ -303,3 +303,39 @@ class TestRenditionCalls:
 
         answer.iter_content.assert_not_called()
         answer.close.assert_called_once()
+
+
+class TestGetPreview:
+    """A preview is ready at once: one GET that writes it."""
+
+    @patch("fotoware_client.client.OAuthAuthenticator")
+    def test_a_preview_is_written_in_one_request(self, mock_auth: Mock) -> None:
+        client = FotoWareClient("https://fotoware.example.com", "id", "secret")
+        answer = Mock(status_code=200)
+        answer.iter_content.return_value = [b"jp", b"eg"]
+        destination = io.BytesIO()
+
+        with patch.object(client, "_request", return_value=answer) as request:
+            client.get_preview("/fotoweb/cache/v2/x.jpg", destination)
+
+        assert destination.getvalue() == b"jpeg"
+        assert request.call_count == 1
+        assert request.call_args.args == (
+            "GET",
+            "https://fotoware.example.com/fotoweb/cache/v2/x.jpg",
+        )
+        assert request.call_args.kwargs["stream"] is True
+        answer.close.assert_called_once()
+
+    @patch("fotoware_client.client.OAuthAuthenticator")
+    def test_an_expired_preview_raises(self, mock_auth: Mock) -> None:
+        client = FotoWareClient("https://fotoware.example.com", "id", "secret")
+        destination = io.BytesIO()
+
+        with (
+            patch.object(client, "_request", side_effect=NotFoundError("HTTP 404: not found")),
+            pytest.raises(NotFoundError),
+        ):
+            client.get_preview("/fotoweb/cache/v2/x.jpg", destination)
+
+        assert destination.getvalue() == b""
