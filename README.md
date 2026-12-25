@@ -78,8 +78,12 @@ settings = ServerSettings(
 client = FotoWareClient.from_env(settings=settings)
 ```
 
-Also: `oauth_token_path`, `api_descriptor_path`, `rendition_poll_interval_max`
-and `term_overhead`. See `fotoware_client/settings.py`.
+Also: `oauth_token_path`, `api_descriptor_path`, `rendition_poll_interval_max`,
+`term_overhead` and `allow_http`. See `fotoware_client/settings.py`.
+
+An `http://` tenant URL is refused, because the client secret and the access
+token would travel unencrypted. An installation without TLS needs
+`ServerSettings(allow_http=True)`.
 
 ## Credentials
 

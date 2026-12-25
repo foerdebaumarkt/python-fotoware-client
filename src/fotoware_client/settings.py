@@ -34,6 +34,8 @@ class ServerSettings:
             fotoware_client.limits.
         term_overhead: What a search term adds to FotoWare's translated query
             besides its value; see fotoware_client.limits.
+        allow_http: Accept an http:// tenant URL. The client secret and the
+            access token then travel unencrypted.
     """
 
     oauth_token_path: str = "/fotoweb/oauth2/token"
@@ -44,6 +46,7 @@ class ServerSettings:
     rendition_poll_interval_max: float = 2.0
     query_size_budget: int = QUERY_SIZE_BUDGET
     term_overhead: int = TERM_OVERHEAD
+    allow_http: bool = False
 
     def __post_init__(self) -> None:
         if self.download_timeout <= 0:

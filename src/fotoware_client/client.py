@@ -69,7 +69,8 @@ class FotoWareClient:
                 defaults; see ServerSettings
 
         Raises:
-            ConfigurationError: If tenant_url is invalid or credentials missing
+            ConfigurationError: If tenant_url is invalid or uses http:// without
+                ServerSettings.allow_http, or credentials are missing
         """
         # Validate tenant URL
         if not tenant_url:
@@ -77,6 +78,14 @@ class FotoWareClient:
 
         if not (tenant_url.startswith("http://") or tenant_url.startswith("https://")):
             raise ConfigurationError("tenant_url must be absolute (include scheme)")
+
+        self.settings = settings or ServerSettings()
+        if tenant_url.startswith("http://") and not self.settings.allow_http:
+            raise ConfigurationError(
+                "tenant_url must use https://: over http:// the client secret and the access "
+                "token travel unencrypted. For an installation without TLS, pass "
+                "ServerSettings(allow_http=True)"
+            )
 
         # Validate credentials
         if not client_id or not client_secret:
@@ -86,7 +95,6 @@ class FotoWareClient:
         self.tenant_url = tenant_url.rstrip("/")
         self.timeout = timeout
         self.retry_config = retry_config
-        self.settings = settings or ServerSettings()
         self._counters = RequestCounters()
 
         # Build OAuth token URL

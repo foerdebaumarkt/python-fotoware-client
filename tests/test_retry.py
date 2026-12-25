@@ -17,9 +17,12 @@ import pytest
 from fotoware_client.client import FotoWareClient
 from fotoware_client.exceptions import APIError, RateLimitError, RetryExhaustedError
 from fotoware_client.retry import RetryConfig
+from fotoware_client.settings import ServerSettings
 
 # No waiting between attempts, so the tests run fast.
 FAST = RetryConfig(base_delay=0.0)
+# The test server has no TLS.
+HTTP = ServerSettings(allow_http=True)
 
 
 class _Server:
@@ -64,7 +67,7 @@ def server() -> Iterator[_Server]:
 def _client(server: _Server, config: RetryConfig = FAST) -> FotoWareClient:
     with patch("fotoware_client.client.OAuthAuthenticator") as auth:
         auth.return_value.get_access_token.return_value = "token"
-        return FotoWareClient(server.url, "id", "secret", retry_config=config)
+        return FotoWareClient(server.url, "id", "secret", retry_config=config, settings=HTTP)
 
 
 def _search(client: FotoWareClient, server: _Server) -> None:
@@ -190,7 +193,9 @@ def test_a_503_that_outlasts_the_retries_is_exhausted(server: _Server) -> None:
 def test_an_unreachable_server_is_exhausted() -> None:
     with patch("fotoware_client.client.OAuthAuthenticator") as auth:
         auth.return_value.get_access_token.return_value = "token"
-        client = FotoWareClient("http://127.0.0.1:9", "id", "secret", retry_config=FAST)
+        client = FotoWareClient(
+            "http://127.0.0.1:9", "id", "secret", retry_config=FAST, settings=HTTP
+        )
 
     with pytest.raises(RetryExhaustedError):
         client.search("http://127.0.0.1:9/fotoweb/archives/5000/", "631:1")

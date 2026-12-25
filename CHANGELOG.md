@@ -7,6 +7,13 @@ may break the API.
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** an `http://` tenant URL raises `ConfigurationError` before
+  anything is sent. Over it, the client secret and the access token would
+  travel unencrypted. An installation without TLS passes
+  `ServerSettings(allow_http=True)`.
+
 ## [0.3.3] - 2026-12-23
 
 ### Added

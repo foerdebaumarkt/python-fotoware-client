@@ -6,7 +6,13 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from fotoware_client import FotoWareClient, QueryTooLargeError, ServerSettings, estimate_query_size
+from fotoware_client import (
+    ConfigurationError,
+    FotoWareClient,
+    QueryTooLargeError,
+    ServerSettings,
+    estimate_query_size,
+)
 from fotoware_client.extensions import list_archives
 
 
@@ -37,6 +43,24 @@ def test_the_token_path_is_the_installations(mock_auth: Mock) -> None:
     assert (
         mock_auth.call_args.kwargs["token_url"] == "https://fotoware.example.com/dam/oauth2/token"
     )
+
+
+@patch("fotoware_client.client.OAuthAuthenticator")
+def test_http_is_refused_before_anything_is_sent(mock_auth: Mock) -> None:
+    with pytest.raises(ConfigurationError, match="must use https://"):
+        FotoWareClient("http://fotoware.example.com", "id", "secret")
+
+    mock_auth.assert_not_called()
+
+
+@patch("fotoware_client.client.OAuthAuthenticator")
+def test_an_installation_without_tls_can_allow_http(mock_auth: Mock) -> None:
+    client = FotoWareClient(
+        "http://fotoware.example.com", "id", "secret", settings=ServerSettings(allow_http=True)
+    )
+
+    assert client.tenant_url == "http://fotoware.example.com"
+    mock_auth.assert_called_once()
 
 
 def test_the_api_descriptor_path_is_the_installations() -> None:
